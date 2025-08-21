@@ -1,12 +1,15 @@
-import axios from 'axios';
 
-import { useState,useEffect } from 'react';
+import axios from 'axios';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import ReCAPTCHA from 'react-google-recaptcha';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5054/api/v1';
+
 const Input = ({handleevent}) => {
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [branch, setBranch] = useState('');
@@ -16,19 +19,30 @@ const Input = ({handleevent}) => {
   const [studentNumber, setStudentNumber] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
- const [captchaSize, setCaptchaSize] = useState('normal');
- const[domain,setDomain]=useState("")
-const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaSize, setCaptchaSize] = useState('normal');
+  const [domain, setDomain] = useState("");
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaVerified, setCaptchaVerified] = useState(false);
     
 const handleCaptcha = async(token) => {
     console.log("Captcha token:", token);
     setCaptchaToken(token);
-     try {
-    const res = await axios.post("http://localhost:5054/api/v1/student/validate", {recaptchaValue:token},{withCredentials:true});
-    console.log("Captcha verified:", res);
-  } catch (err) {
-    console.error("Captcha verification failed:", err.response?.data || err.message);
-  }
+    
+    if (!token) {
+      setCaptchaVerified(false);
+      return;
+    }
+    
+    try {
+      const res = await axios.post(`${API_URL}/student/validate`, {recaptchaValue:token},{withCredentials:true});
+      console.log("Captcha verified:", res);
+      setCaptchaVerified(true);
+      toast.success("Captcha verified successfully!");
+    } catch (err) {
+      console.error("Captcha verification failed:", err.response?.data || err.message);
+      setCaptchaVerified(false);
+      toast.error("Captcha verification failed. Please try again.");
+    }
   };
   const regexPatterns = {
     name: /^[A-Za-z\s]{3,30}$/, 
@@ -77,57 +91,94 @@ const handleCaptcha = async(token) => {
 
 
   const handleClick = async(e) => {
-    
     e.preventDefault();
+    
+    if (isSubmitting) {
+      return; // Prevent multiple submissions
+    }
 
-      if (
+    // Validate all required fields
+    if (
       !name || !branch || !univRoll || !gender || !scholarType ||
-      !studentNumber || !email || !mobile ||!domain
+      !studentNumber || !email || !mobile || !domain
     ) {
       toast.error("Please fill all the required fields.");
       return;
     }
+
+    // Validate email and student number match
     if (!email.includes(studentNumber)) {
-  toast.error("Student number must match the number in email ID.");
-  return;
+      toast.error("Student number must match the number in email ID.");
+      return;
     }
 
-    handleevent(email);
+    // Check for validation errors
+    if (Object.keys(errors).length > 0) {
+      toast.error("Please fix the validation errors before submitting.");
+      return;
+    }
 
+    // Check captcha verification
+    if (!captchaVerified) {
+      toast.error("Please complete the captcha verification.");
+      return;
+    }
 
-    // Final check before adding
-    if (Object.keys(errors).length === 0) {
+    setIsSubmitting(true);
+    
+    try {
+      handleevent(email);
+
       const formData = {
-        fullName:name,
-        branch:branch,
-        rollNumber:univRoll,
-        gender:gender,
-        scholar:scholarType,
-        studentNumber:studentNumber,
-        studentEmail:email,
-        mobileNumber:mobile,
-        domain:domain
+        fullName: name,
+        branch: branch,
+        rollNumber: univRoll,
+        gender: gender,
+        scholar: scholarType,
+        studentNumber: studentNumber,
+        studentEmail: email,
+        mobileNumber: mobile,
+        domain: domain
       };
-    console.log("Form data:", formData);
-      const response = await axios.post(`http://localhost:5054/api/v1/student/register`,
+
+      console.log("Form data:", formData);
+      
+      const response = await axios.post(`${API_URL}/student/register`,
         formData,
         { withCredentials: true } 
       );
-      console.log(response,response.data)
-       toast.success("Form submitted successfully! 🎉");
-       navigate("/Verify");
-       
-
       
-      setName('');
-      setBranch('');
-      setUnivRoll('');
-      setGender('');
-      setScholarType('');
-      setStudentNumber('');
-      setEmail('');
-      setMobile('');
-      setDomain('')
+      console.log("Response:", response.data);
+      
+      if (response.data.success) {
+        toast.success("Registration successful! Please check your email for verification code. 🎉");
+        navigate("/Verify");
+        
+        // Clear form
+        setName('');
+        setBranch('');
+        setUnivRoll('');
+        setGender('');
+        setScholarType('');
+        setStudentNumber('');
+        setEmail('');
+        setMobile('');
+        setDomain('');
+        setCaptchaToken('');
+        setCaptchaVerified(false);
+      }
+    } catch (error) {
+      console.error("Registration error:", error.response?.data || error.message);
+      
+      if (error.response?.status === 400) {
+        toast.error(error.response.data.detail || "Registration failed. Please check your details.");
+      } else if (error.response?.status === 500) {
+        toast.error("Server error. Please try again later.");
+      } else {
+        toast.error("Registration failed. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -294,9 +345,9 @@ const handleCaptcha = async(token) => {
           onClick={handleClick}
           type="submit"
           className="verifybtn input"
-          disabled={Object.keys(errors).length > 0}
+          disabled={isSubmitting || !captchaVerified}
         >
-          Verify
+          {isSubmitting ? "Submitting..." : "Verify"}
         </button>
       </form>
     </div>

@@ -136,10 +136,30 @@ margin-bottom:40px;
     line-height: 21px;
     font-size: 21px;
     width: 100%;
-  height: 53px;
-  border: 0.93px solid grey;
-  border-radius: 6.14px;
-  background: linear-gradient(to bottom left,#0E0A0B,#291440,#9E4084);
+    height: 53px;
+    border: 0.93px solid grey;
+    border-radius: 6.14px;
+    background: linear-gradient(to bottom left,#0E0A0B,#291440,#9E4084);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 1001;
+    position: relative;
+  }
+  
+  .verifybtn:hover:not(:disabled) {
+    background: linear-gradient(to bottom left,#291440,#9E4084,#0E0A0B);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(158, 64, 132, 0.3);
+  }
+  
+  .verifybtn:disabled {
+    background: linear-gradient(to bottom left,#666,#444,#222);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  
+  .verifybtn:active:not(:disabled) {
+    transform: translateY(0);
   }
   .input1{
     margin-top: 35px;
@@ -243,8 +263,29 @@ margin-bottom:40px;
     height: 53px;
     border-radius: 8px;
     color: #FFFFFF;
-     font-family: "League Spartan", sans-serif;
- background: linear-gradient(to bottom left,#0E0A0B,#291440,#9E4084);
+    font-family: "League Spartan", sans-serif;
+    background: linear-gradient(to bottom left,#0E0A0B,#291440,#9E4084);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 1001;
+    position: relative;
+    border: none;
+  }
+  
+  .submitbtn:hover:not(:disabled) {
+    background: linear-gradient(to bottom left,#291440,#9E4084,#0E0A0B);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(158, 64, 132, 0.3);
+  }
+  
+  .submitbtn:disabled {
+    background: linear-gradient(to bottom left,#666,#444,#222);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  
+  .submitbtn:active:not(:disabled) {
+    transform: translateY(0);
   }
   .resend{
     color: aliceblue;
